@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ufa Jigsaw Puzzle | Bashkortostan</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .app {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255,255,255,0.95);
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .nav {
+            background: #1e293b;
+            display: flex;
+            gap: 8px;
+            padding: 0 20px;
+            flex-wrap: wrap;
+        }
+        .nav-btn {
+            background: transparent;
+            border: none;
+            padding: 18px 28px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-btn.active { color: white; border-bottom: 3px solid #f97316; }
+        .nav-btn:hover { color: white; }
+        
+        .content { padding: 30px; min-height: 600px; }
+        
+        .photo-toolbar {
+            background: #f1f5f9;
+            border-radius: 60px;
+            padding: 12px 20px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+        }
+        .photo-btn {
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 40px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+        .photo-btn:hover, .photo-btn.active {
+            background: #f97316;
+            color: white;
+            border-color: #f97316;
+        }
+        .file-label {
+            background: #3b82f6;
+            color: white;
+            border-radius: 40px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .file-label:hover { background: #2563eb; }
+        .file-label input { display: none; }
+        .warning {
+            font-size: 12px;
+            color: #eab308;
+            margin-top: 8px;
+            text-align: center;
+        }
+        .puzzle-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .puzzle-board {
+            background: #f1f5f9;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .board-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: #cbd5e1;
+            padding: 8px;
+            border-radius: 16px;
+        }
+        .cell {
+            background: white;
+            width: 120px;
+            height: 120px;
+            border-radius: 12px;
+            background-size: 360px 360px;
+            background-repeat: no-repeat;
+            cursor: grab;
+            border: 2px solid transparent;
+        }
+        .cell:active { cursor: grabbing; }
+        .cell.drag-over { border: 2px dashed #f97316; background-color: #fff7ed; }
+        .cell.empty { background: #2d3748; background-image: none !important; }
+        .pieces-panel {
+            background: #f8fafc;
+            border-radius: 24px;
+            padding: 20px;
+            min-width: 280px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .pieces-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 15px 0;
+        }
+        .piece {
+            background: white;
+            border-radius: 16px;
+            padding: 8px;
+            cursor: grab;
+            text-align: center;
+            border: 2px solid #cbd5e1;
+        }
+        .piece:active { cursor: grabbing; }
+        .piece-img {
+            width: 100%;
+            aspect-ratio: 1;
+            background-size: 300% 300%;
+            background-repeat: no-repeat;
+            border-radius: 12px;
+            pointer-events: none;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background: #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 60px;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #f97316;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #ea580c; transform: scale(1.02); }
+        .win-message {
+            text-align: center;
+            background: #22c55e;
+            color: white;
+            padding: 15px;
+            border-radius: 60px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .about-text, .instructions-text { line-height: 1.8; color: #334155; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="nav">
+        <button class="nav-btn active" data-page="puzzle">🧩 Jigsaw Puzzle</button>
+        <button class="nav-btn" data-page="instructions">📖 How to Play</button>
+        <button class="nav-btn" data-page="about">ℹ️ About</button>
+    </div>
+    <div class="content" id="contentArea"></div>
+</div>
+
+<script>
+    
+    const DEFAULT_IMAGES = [
+        { name: "🏙️ Ufa City View", url: "https://www.uil.unesco.org/sites/default/files/structured_data/lc0001/2477147_ufa_city_view_1.jpg" },
+        { name: "🕌 UFA Mosque (Lala Tulpan)", url: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/07/93/d1/cf/caption.jpg?w=600&h=400&s=1" },
+        { name: "🏫 UUST (Ufa State Technical University)", url: "https://static.tildacdn.com/tild3637-3963-4962-b233-646162313339/8292e3bd-6ac0-4ec7-8.jpg" }
+    ];
+    let currentImageUrl = DEFAULT_IMAGES[0].url;
+    
+   
+    let board = [[null, null, null], [null, null, null], [null, null, null]];
+    let pieces = [];
+    let moves = 0;
+    let timer = 0;
+    let timerInterval = null;
+    let gameWon = false;
+    
+    function getBgPosition(pieceIdx) {
+        const row = Math.floor(pieceIdx / 3);
+        const col = pieceIdx % 3;
+        return `-${col * 120}px -${row * 120}px`;
+    }
+    
+    function updateStatsDisplay() {
+        const statDiv = document.getElementById("statsDisplay");
+        if (statDiv) {
+            const mins = Math.floor(timer / 60);
+            const secs = timer % 60;
+            statDiv.innerHTML = `🎯 Moves: ${moves} &nbsp;|&nbsp; ⏱️ Time: ${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+        }
+    }
+    
+    function checkWin() {
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                if (board[r][c] !== r * 3 + c) return false;
+            }
+        }
+        if (pieces.length !== 0) return false;
+        gameWon = true;
+        if (timerInterval) clearInterval(timerInterval);
+        renderPuzzle();
+        return true;
+    }
+    
+    function applyMove(source, target) {
+        if (gameWon) return false;
+        let sourcePiece = null;
+        if (source.type === 'board') {
+            sourcePiece = board[source.row][source.col];
+            if (sourcePiece === null) return false;
+        } else {
+            const idx = pieces.indexOf(source.pieceIdx);
+            if (idx === -1) return false;
+            sourcePiece = source.pieceIdx;
+        }
+        
+        let targetPiece = null;
+        if (target.type === 'board') targetPiece = board[target.row][target.col];
+        
+        if (target.type === 'board') {
+            if (targetPiece !== null) {
+                if (source.type === 'board') {
+                    board[source.row][source.col] = targetPiece;
+                    board[target.row][target.col] = sourcePiece;
+                } else {
+                    board[target.row][target.col] = sourcePiece;
+                    const srcIdx = pieces.indexOf(sourcePiece);
+                    if (srcIdx !== -1) pieces.splice(srcIdx, 1);
+                    pieces.push(targetPiece);
+                }
+            } else {
+                if (source.type === 'board') {
+                    board[source.row][source.col] = null;
+                    board[target.row][target.col] = sourcePiece;
+                } else {
+                    const srcIdx = pieces.indexOf(sourcePiece);
+                    if (srcIdx !== -1) pieces.splice(srcIdx, 1);
+                    board[target.row][target.col] = sourcePiece;
+                }
+            }
+        } else { // target is pool
+            if (source.type === 'board') {
+                board[source.row][source.col] = null;
+                pieces.push(sourcePiece);
+            } else return false;
+        }
+        moves++;
+        updateStatsDisplay();
+        renderPuzzle();
+        checkWin();
+        return true;
+    }
+    
+    function renderPuzzle() {
+        const container = document.getElementById("puzzleContainer");
+        if (!container) return;
+        
+       
+        let boardHtml = '<div class="grid">';
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                const piece = board[r][c];
+                if (piece !== null) {
+                    const bgPos = getBgPosition(piece);
+                    boardHtml += `<div class="cell" style="background-image: url('${currentImageUrl}'); background-position: ${bgPos}; background-size: 360px 360px;" draggable="true" data-type="board" data-row="${r}" data-col="${c}"></div>`;
+                } else {
+                    boardHtml += `<div class="cell empty" data-type="board-empty" data-row="${r}" data-col="${c}" draggable="false"></div>`;
+                }
+            }
+        }
+        boardHtml += '</div>';
+        
+        
+        let piecesHtml = '<div class="pieces-grid">';
+        pieces.forEach(piece => {
+            const bgPos = getBgPosition(piece);
+            piecesHtml += `
+                <div class="piece" draggable="true" data-type="pool" data-piece="${piece}">
+                    <div class="piece-img" style="background-image: url('${currentImageUrl}'); background-position: ${bgPos}; background-size: 360px 360px;"></div>
+                    <div class="piece-label">Piece ${piece+1}</div>
+                </div>
+            `;
+        });
+        piecesHtml += '</div>';
+        
+        container.innerHTML = `
+            <div class="photo-toolbar" id="photoToolbar"></div>
+            <div class="warning">⚠️ If any image fails to load, use "Upload Your Photo" or try the other photo buttons.</div>
+            <div class="puzzle-container">
+                <div class="puzzle-board">
+                    <div class="board-title">🧩 Puzzle Board (drag pieces here)</div>
+                    ${boardHtml}
+                </div>
+                <div class="pieces-panel">
+                    <div class="board-title">📦 Available Pieces (drag from here)</div>
+                    <div class="stats" id="statsDisplay"></div>
+                    ${piecesHtml}
+                    <div style="text-align: center;">
+                        <button id="shuffleBtn">🔄 Shuffle Pieces</button>
+                        <button id="resetBtn">🔁 New Game</button>
+                    </div>
+                    ${gameWon ? '<div class="win-message">🎉 PERFECT! You solved the puzzle! 🎉</div>' : ''}
+                </div>
+            </div>
+        `;
+        
+        
+        const toolbar = document.getElementById("photoToolbar");
+        let toolbarHtml = '';
+        DEFAULT_IMAGES.forEach(img => {
+            toolbarHtml += `<div class="photo-btn" data-url="${img.url}">${img.name}</div>`;
+        });
+        toolbarHtml += `<label class="file-label">📁 Upload Your Photo <input type="file" id="uploadPhoto" accept="image/*"></label>`;
+        toolbar.innerHTML = toolbarHtml;
+        
+        
+        document.querySelectorAll('.photo-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const newUrl = btn.getAttribute('data-url');
+                if (newUrl !== currentImageUrl) {
+                    currentImageUrl = newUrl;
+                    resetGameForNewImage();
+                }
+            });
+        });
+        
+        const fileInput = document.getElementById("uploadPhoto");
+        if (fileInput) {
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        currentImageUrl = ev.target.result;
+                        resetGameForNewImage();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+        
+        
+        const draggables = document.querySelectorAll('[draggable="true"]');
+        draggables.forEach(el => {
+            el.addEventListener('dragstart', handleDragStart);
+            el.addEventListener('dragend', handleDragEnd);
+        });
+        const dropTargets = document.querySelectorAll('.cell, .pieces-panel');
+        dropTargets.forEach(t => {
+            t.addEventListener('dragover', e => e.preventDefault());
+            t.addEventListener('drop', handleDrop);
+        });
+        document.querySelectorAll('.cell').forEach(cell => {
+            cell.addEventListener('dragover', e => { e.preventDefault(); cell.classList.add('drag-over'); });
+            cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+        });
+        const poolPanel = document.querySelector('.pieces-panel');
+        if (poolPanel) {
+            poolPanel.addEventListener('dragover', e => { e.preventDefault(); poolPanel.classList.add('drag-over'); });
+            poolPanel.addEventListener('dragleave', () => poolPanel.classList.remove('drag-over'));
+        }
+        
+        document.getElementById("shuffleBtn")?.addEventListener("click", () => {
+            if (gameWon) return;
+            for (let i = pieces.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+            }
+            moves++;
+            updateStatsDisplay();
+            renderPuzzle();
+        });
+        document.getElementById("resetBtn")?.addEventListener("click", () => resetGameForNewImage());
+        updateStatsDisplay();
+    }
+    
+    let dragSource = null;
+    function handleDragStart(e) {
+        const target = e.target.closest('[draggable="true"]');
+        if (!target) return;
+        const type = target.getAttribute('data-type');
+        if (type === 'board') {
+            const row = parseInt(target.getAttribute('data-row'));
+            const col = parseInt(target.getAttribute('data-col'));
+            dragSource = { type: 'board', row, col };
+        } else if (type === 'pool') {
+            const piece = parseInt(target.getAttribute('data-piece'));
+            dragSource = { type: 'pool', pieceIdx: piece };
+        }
+        e.dataTransfer.setData('text/plain', JSON.stringify(dragSource));
+        e.dataTransfer.effectAllowed = 'move';
+    }
+    function handleDragEnd(e) { dragSource = null; document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over')); }
+    function handleDrop(e) {
+        e.preventDefault();
+        const targetElem = e.target.closest('.cell, .pieces-panel');
+        if (!targetElem) return;
+        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        let dragData = dragSource;
+        if (!dragData) {
+            const raw = e.dataTransfer.getData('text/plain');
+            if (raw) dragData = JSON.parse(raw);
+            else return;
+        }
+        let target = null;
+        if (targetElem.classList.contains('cell')) {
+            const rowAttr = targetElem.getAttribute('data-row');
+            const colAttr = targetElem.getAttribute('data-col');
+            if (rowAttr !== null && colAttr !== null) target = { type: 'board', row: parseInt(rowAttr), col: parseInt(colAttr) };
+            else return;
+        } else if (targetElem.classList.contains('pieces-panel')) target = { type: 'pool' };
+        else return;
+        applyMove(dragData, target);
+        dragSource = null;
+    }
+    
+    function resetGameForNewImage() {
+        if (timerInterval) clearInterval(timerInterval);
+        board = [[null, null, null], [null, null, null], [null, null, null]];
+        pieces = [0,1,2,3,4,5,6,7,8];
+        moves = 0;
+        gameWon = false;
+        timer = 0;
+        timerInterval = setInterval(() => { if (!gameWon) timer++; updateStatsDisplay(); }, 1000);
+        renderPuzzle();
+    }
+    
+    // SPWA Pages
+    function showPuzzle() {
+        document.getElementById("contentArea").innerHTML = '<div id="puzzleContainer"></div>';
+        resetGameForNewImage();
+    }
+    function showInstructions() {
+        document.getElementById("contentArea").innerHTML = `
+            <h2>📖 How to Play</h2>
+            <div class="instructions-text">
+                <ul><li>🔹 <strong>Drag a piece</strong> from right panel onto an empty board cell.</li>
+                <li>🔹 <strong>Swap pieces</strong> on board by dragging one onto another.</li>
+                <li>🔹 <strong>Return a piece</strong> – drag from board to "Available Pieces".</li>
+                <li>🔹 Each valid move increases the move counter.</li>
+                <li>🔹 <strong>Choose a photo</strong> from the top bar or upload your own.</li>
+                <li>🔹 <strong>Shuffle</strong> randomises available pieces.</li>
+                <li>🔹 <strong>New Game</strong> resets board and timer with current photo.</li>
+                <li>🔹 Win by placing every piece in its correct cell.</li></ul>
+            </div>
+        `;
+    }
+    function showAbout() {
+        document.getElementById("contentArea").innerHTML = `
+            <h2>ℹ️ About</h2>
+            <div class="about-text">
+                <p><strong>Ufa Jigsaw Puzzle</strong> – a Single Page Web Application for Web Programming Lab.</p>
+                <p>Features: drag‑and‑drop, move counter, timer, multiple Bashkortostan images + custom upload.</p>
+                <p>Technologies: HTML5, CSS3, Vanilla JS, Drag & Drop API.</p>
+                <p>Images: Ufa City View (UNESCO), Lala Tulpan Mosque, Ufa State Technical University.</p>
+                <hr><p>Created for: UUST University Web Programming Course – Lab 1 (SPWA)<br>Student: [ Шериф Абдулла ]</p>
+            </div>
+        `;
+    }
+    
+    function showPage(pageId) {
+        if (pageId === 'puzzle') showPuzzle();
+        else if (pageId === 'instructions') showInstructions();
+        else if (pageId === 'about') showAbout();
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            if (btn.getAttribute('data-page') === pageId) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    }
+    
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => showPage(e.target.getAttribute('data-page')));
+    });
+    showPage('puzzle');
+</script>
+</body>
+</html>
